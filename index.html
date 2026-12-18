@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ondine</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <!-- SIMULATEUR (dessous) -->
+    <section id="sim" class="scene">
+      <canvas id="cv2"></canvas>
+      <div id="hint2">Touchez l’eau pour activer le son</div>
+    </section>
+
+    <!-- ACCUEIL (dessus) : il se dissout vers le bas pour révéler le simulateur -->
+    <section id="home" class="scene">
+      <canvas id="cv"></canvas>
+      <div id="hint">
+        Touchez l’eau · faites défiler ou glissez vers le bas pour entrer
+      </div>
+      <button id="down" aria-label="Entrer dans le simulateur">↓</button>
+    </section>
+
+    <div id="fall"></div>
+    <div id="flash"></div>
+
+    <!-- Intensité : visible seulement dans le simulateur, même place que sur l'accueil -->
+    <div id="ctl">
+      <span>Calme</span
+      ><input
+        id="wx"
+        type="range"
+        min="0"
+        max="100"
+        value="30"
+        aria-label="Intensité de la pluie"
+      /><span>Tempête</span>
+    </div>
+
+    <!-- MENU LATÉRAL (visible seulement dans le simulateur) -->
+    <button id="menuTab" aria-label="Ouvrir le menu" aria-expanded="false">
+      <i></i>
+    </button>
+    <aside id="menu" aria-hidden="true">
+      <h2>Lieu</h2>
+      <div id="places"></div>
+      <h2>Objet à jeter</h2>
+      <div id="objs"></div>
+      <h2>Ambiance</h2>
+      <label class="sw"
+        ><input id="mute" type="checkbox" /><b></b>Couper le son</label
+      >
+    </aside>
+
+    <script src="js/background.js"></script>
+    <script src="js/environments.js"></script>
+    <script src="js/water.js"></script>
+    <script src="js/objects.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/beachlife.js"></script>
+    <script src="js/decor.js"></script>
+    <script src="js/throw.js"></script>
+    <script src="js/hand.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>

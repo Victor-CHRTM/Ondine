@@ -1,0 +1,438 @@
+/* Typo du site (assets/typeau.ttf) */
+@font-face {
+  font-family: "Typeau";
+  src: url("../assets/typeau.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --bg: #070d14;
+  --ink: #9fb4c4;
+  --aqua: #85d0d1; /* Aqua Splash, couleur Pantone 2027 (bouton de la barre d'intensité) */
+  --aqua-fonce: #3f9497; /* Aqua Splash assombri (début du remplissage de la barre) */
+  color-scheme: dark;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  overflow: hidden;
+  font-family: "Typeau", Georgia, "Times New Roman", serif;
+  color: var(--ink);
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.scene {
+  position: fixed;
+  inset: 0;
+}
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  transition: opacity 0.35s;
+}
+
+/* Accueil : à l'entrée, un masque dégradé balaie l'écran de haut en bas
+   et dissout l'accueil, ce qui révèle le simulateur derrière */
+#home {
+  z-index: 2;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 40%, #000 60%);
+  mask-image: linear-gradient(to bottom, transparent 40%, #000 60%);
+  -webkit-mask-size: 100% 300%;
+  mask-size: 100% 300%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 0 100%;
+  mask-position: 0 100%;
+}
+#home.gone {
+  -webkit-mask-position: 0 0%;
+  mask-position: 0 0%;
+  transition:
+    -webkit-mask-position 1.7s cubic-bezier(0.45, 0, 0.55, 1),
+    mask-position 1.7s cubic-bezier(0.45, 0, 0.55, 1);
+}
+#hint,
+#hint2 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 24px;
+  text-align: center;
+  font-style: italic;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+  transition: opacity 2s;
+  pointer-events: none;
+  padding: 0 16px;
+}
+#hint2 {
+  opacity: 0;
+}
+#down {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  font-size: 54px;
+  line-height: 1;
+  opacity: 0.6;
+  animation: bob 2.4s ease-in-out infinite;
+  padding: 10px 24px;
+}
+#down:hover {
+  opacity: 1;
+}
+@keyframes bob {
+  50% {
+    transform: translate(-50%, 10px);
+  }
+}
+#fall {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+#fall i {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    transparent,
+    rgba(190, 214, 235, 0.55),
+    transparent
+  );
+  transform: translateY(-300px);
+  opacity: 0;
+}
+#fall.on i {
+  animation: fall var(--d) var(--w) cubic-bezier(0.5, 0, 0.9, 0.5) both;
+}
+@keyframes fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-300px);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(110vh);
+  }
+}
+#flash {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: #cfdcff;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+/* Curseur d'intensité (simulateur) */
+#ctl {
+  position: fixed;
+  z-index: 4;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 16px;
+  border-radius: 999px;
+  /* petite pastille sombre et floutée : la barre se lit sur le sable clair comme sur la flaque la nuit */
+  background: rgba(7, 13, 20, 0.42);
+  border: 1px solid rgba(220, 235, 245, 0.16);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #dfeaf2;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+body.insim #ctl {
+  opacity: 0.85; /* visibilité au repos (0 = invisible, 1 = pleine) */
+  pointer-events: auto;
+}
+body.insim #ctl:hover,
+body.insim #ctl:focus-within {
+  opacity: 1;
+}
+/* --p = position du curseur (réglée par main.js) : la partie gauche de la barre se remplit */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: min(46vw, 220px);
+  height: 24px;
+  background: transparent;
+  margin: 0;
+  cursor: pointer;
+  --p: 30%;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--aqua-fonce) 0%,
+    var(--aqua) var(--p),
+    rgba(220, 235, 245, 0.28) var(--p)
+  );
+}
+input[type="range"]::-moz-range-track {
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(220, 235, 245, 0.28);
+}
+input[type="range"]::-moz-range-progress {
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--aqua-fonce), var(--aqua));
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--aqua);
+  margin-top: -5px;
+  border: 0;
+  box-shadow:
+    0 0 0 1.5px rgba(230, 250, 250, 0.7),
+    0 0 0 3px rgba(133, 208, 209, 0.12), /* halo : augmente le dernier chiffre pour plus de lueur */
+    0 1px 2px rgba(0, 0, 0, 0.35);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--aqua);
+  border: 0;
+  box-shadow:
+    0 0 0 1.5px rgba(230, 250, 250, 0.7),
+    0 0 0 3px rgba(133, 208, 209, 0.12), /* halo : augmente le dernier chiffre pour plus de lueur */
+    0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* Menu latéral */
+#menuTab,
+#menu {
+  position: fixed;
+  z-index: 4;
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 0.4s;
+}
+#menuTab {
+  right: 0;
+  top: 50%;
+  width: 44px;
+  height: 120px;
+  margin-top: -60px;
+  opacity: 0;
+  pointer-events: none;
+}
+body.insim #menuTab {
+  opacity: 0.85; /* visibilité au repos (0 = invisible, 1 = pleine) */
+  pointer-events: auto;
+}
+#menuTab:hover {
+  opacity: 1;
+}
+/* petite languette sombre et floutée collée au bord droit, comme la pastille de la barre d'intensité */
+#menuTab::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 22px;
+  bottom: 22px;
+  width: 22px;
+  border-radius: 12px 0 0 12px;
+  background: rgba(7, 13, 20, 0.42);
+  border: 1px solid rgba(220, 235, 245, 0.16);
+  border-right: 0;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+#menuTab i {
+  position: absolute;
+  right: 9px;
+  top: 38px;
+  bottom: 38px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--aqua); /* Aqua Splash, comme le bouton de la barre d'intensité */
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition: transform 0.3s;
+}
+#menuTab:hover i {
+  transform: scaleY(1.15);
+}
+#menu {
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 300px;
+  max-width: 86vw;
+  box-sizing: border-box;
+  padding: calc(36px + env(safe-area-inset-top, 0px)) 30px
+    calc(36px + env(safe-area-inset-bottom, 0px));
+  background: rgba(7, 13, 20, 0.62);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-left: 1px solid rgba(159, 180, 196, 0.14);
+  transform: translateX(100%);
+  font-size: 17px;
+  overflow: auto;
+}
+body.menu-open #menu {
+  transform: none;
+}
+body.menu-open #menuTab {
+  transform: translateX(-300px);
+}
+#menu h2 {
+  margin: 32px 0 12px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+#menu h2:first-child {
+  margin-top: 0;
+}
+#places button {
+  display: block;
+  padding: 9px 0;
+  font-style: italic;
+  font-size: 24px;
+  opacity: 0.55;
+}
+#places button.on {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1px;
+}
+.sw {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+  cursor: pointer;
+}
+.sw input {
+  position: absolute;
+  opacity: 0;
+}
+.sw b {
+  width: 38px;
+  height: 20px;
+  border: 1px solid var(--ink);
+  border-radius: 11px;
+  position: relative;
+  opacity: 0.6;
+  flex: none;
+}
+.sw b::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform 0.25s;
+}
+.sw input:checked + b {
+  opacity: 1;
+}
+.sw input:checked + b::after {
+  transform: translateX(18px);
+}
+.sw input:focus-visible + b {
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+}
+
+#objs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+}
+#objs button {
+  padding: 6px 0;
+  font-style: italic;
+  font-size: 21px;
+  opacity: 0.5;
+}
+#objs button.on {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1px;
+}
+
+/* PLAGE : crabe (dessiné par js/beachlife.js) */
+#beachLife{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .35s;overflow:hidden}
+#beachLife.on{opacity:1}
+#beachLife .crab{position:absolute;left:0;top:0;will-change:transform}
+#beachLife .crab svg{display:block}
+
+/* DÉCORS : parasol (Plage) et bouée (Piscine), dessinés par js/decor.js */
+#decor{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .35s;overflow:hidden}
+#decor.on{opacity:1}
+#decor .parasol{position:absolute;transform-origin:50% 50%}
+#decor .bouee{position:absolute;left:0;top:0;transform-origin:50% 50%;will-change:transform}
+#decor svg{display:block}
+#decor .ladder{position:absolute}
+#decor .lring{animation:lring 2.4s ease-in-out infinite alternate}
+@keyframes lring{from{opacity:.25}to{opacity:.8}}
+#decor .parasol canvas{position:absolute;inset:0;width:100%;height:100%}
+
+/* OBJETS JETÉS (dessinés par js/throw.js) */
+#lancer{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+#lancer .obj{position:absolute;left:0;top:0;will-change:transform}
+#lancer .oart,#lancer .osh{position:absolute;inset:0}
+#lancer .oart{width:100%;height:100%;will-change:transform,opacity;user-select:none}
+#lancer .osh{border-radius:50%;background:rgba(10,20,25,.55)}
+#lancer svg{display:block;overflow:visible}
+#lancer .bub,#lancer .splash,#lancer .puff{position:absolute;border-radius:50%;pointer-events:none;animation-timing-function:ease-out;animation-fill-mode:forwards}
+#lancer .bub{border:1.2px solid rgba(255,255,255,.85);background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.7),rgba(255,255,255,0) 60%);animation-name:bub}
+#lancer .splash{border:2px solid rgba(255,255,255,.9);animation-name:splash}
+#lancer .puff{background:radial-gradient(circle,rgba(214,186,140,.55),rgba(214,186,140,0) 70%);animation-name:puff}
+@keyframes bub{0%{transform:scale(.3);opacity:0}25%{opacity:1}85%{transform:scale(1);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+@keyframes splash{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.6);opacity:0}}
+@keyframes puff{0%{transform:scale(.4);opacity:0}30%{opacity:1}100%{transform:scale(1.4);opacity:0}}
+#lancer .otint{position:absolute;inset:0;opacity:0;pointer-events:none;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+
+/* OBJET EN MAIN (dessiné par js/hand.js) : remplace le curseur de la souris au-dessus de l'eau */
+canvas.handcur{cursor:none}
+#hand{position:fixed;left:0;top:0;z-index:6;pointer-events:none;opacity:0;transition:opacity .2s;will-change:transform}
+#hand.on{opacity:1}
+#hand img{display:block;width:100%;height:100%;user-select:none;filter:drop-shadow(0 5px 6px rgba(0,0,0,.35));transition:transform .2s ease-in,opacity .2s ease-in}
+#hand.toss img{transform:scale(.55) translateY(6px);opacity:0;transition:transform .12s ease-in,opacity .12s ease-in}
